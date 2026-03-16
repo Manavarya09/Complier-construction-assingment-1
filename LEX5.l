@@ -1,65 +1,69 @@
 %{
 #include <stdio.h>
 #include <stdlib.h>
-void print_token(const char* type, const char* value);
+#include <string.h>
+#include "parser2.tab.h"
+
+extern int yylineno;
+extern char *yytext;
+extern int yylex();
+extern FILE *yyin;
 %}
 
 DIGIT [0-9]
 LETTER [A-Za-z]
 ID {LETTER}({LETTER}|{DIGIT}|_)*
-INT {DIGIT}+
-FLOAT {DIGIT}+"."{DIGIT}+
+NUM {DIGIT}+
+FLOATNUM {DIGIT}+"."{DIGIT}+
 WHITESPACE [ \t\n]+
 
 %%
 
-"int" { print_token("KEYWORD", yytext); }
-"float" { print_token("KEYWORD", yytext); }
-"if" { print_token("KEYWORD", yytext); }
-"else" { print_token("KEYWORD", yytext); }
-"while" { print_token("KEYWORD", yytext); }
-"for" { print_token("KEYWORD", yytext); }
-"return" { print_token("KEYWORD", yytext); }
-"break" { print_token("KEYWORD", yytext); }
-"continue" { print_token("KEYWORD", yytext); }
-"print" { print_token("KEYWORD", yytext); }
+"int"      { yylval.sval = strdup(yytext); return INT; }
+"float"    { yylval.sval = strdup(yytext); return FLOAT; }
+"if"       { yylval.sval = strdup(yytext); return IF; }
+"else"     { yylval.sval = strdup(yytext); return ELSE; }
+"while"    { yylval.sval = strdup(yytext); return WHILE; }
+"print"    { yylval.sval = strdup(yytext); return PRINT; }
 
-{FLOAT} { print_token("FLOAT_LITERAL", yytext); }
-{INT} { print_token("INT_LITERAL", yytext); }
-{ID} { print_token("IDENTIFIER", yytext); }
+{FLOATNUM}  { yylval.sval = strdup(yytext); return FLOAT_CONST; }
+{NUM}       { yylval.sval = strdup(yytext); return INT_CONST; }
+{ID}        { yylval.sval = strdup(yytext); return IDENTIFIER; }
 
-"=="|"!="|"<="|">="|"<"|">" { print_token("RELATIONAL_OP", yytext); }
-"&&"|"||"|"!" { print_token("LOGICAL_OP", yytext); }
-"+"|"-"|"*"|"/"|"%" { print_token("ARITHMETIC_OP", yytext); }
+"=="       { yylval.sval = strdup(yytext); return EQ; }
+"!="       { yylval.sval = strdup(yytext); return NE; }
+"<="       { yylval.sval = strdup(yytext); return LE; }
+">="       { yylval.sval = strdup(yytext); return GE; }
+"<"        { yylval.sval = strdup(yytext); return LT; }
+">"        { yylval.sval = strdup(yytext); return GT; }
 
-"=" { print_token("ASSIGN_OP", yytext); }
+"&&"       { yylval.sval = strdup(yytext); return AND; }
+"||"       { yylval.sval = strdup(yytext); return OR; }
+"!"        { yylval.sval = strdup(yytext); return NOT; }
 
-"("|")"|"{"|"}"|";"|"," { print_token("DELIMITER", yytext); }
+"+"        { yylval.sval = strdup(yytext); return PLUS; }
+"-"        { yylval.sval = strdup(yytext); return MINUS; }
+"*"        { yylval.sval = strdup(yytext); return MUL; }
+"/"        { yylval.sval = strdup(yytext); return DIV; }
+"%"        { yylval.sval = strdup(yytext); return MOD; }
 
-"//".* { }
+"="        { yylval.sval = strdup(yytext); return ASSIGN; }
 
-{WHITESPACE} { }
+"("        { yylval.sval = strdup(yytext); return LPAREN; }
+")"        { yylval.sval = strdup(yytext); return RPAREN; }
+"{"        { yylval.sval = strdup(yytext); return LBRACE; }
+"}"        { yylval.sval = strdup(yytext); return RBRACE; }
+";"        { yylval.sval = strdup(yytext); return SEMICOLON; }
 
-. { printf("Lexical Error: Unexpected character '%s'\n", yytext); }
+"++"       { yylval.sval = strdup(yytext); return INC; }
+"--"       { yylval.sval = strdup(yytext); return DEC; }
+
+"//".*     { /* skip single-line comments */ }
+
+{WHITESPACE} { /* ignore whitespace */ }
+
+.           { fprintf(stderr, "Lexical Error: Unexpected character '%s'\n", yytext); }
 
 %%
 
-void print_token(const char* type, const char* value) {
-printf("%s is %s : ", value, type);
-printf("<%s , %s>\n", type, value);
-}
-
-int main() {
-yyin = fopen("test_file.txt","r");
-if(!yyin){
-printf("Error opening file\n");
-return 1;
-}
-yylex();
-fclose(yyin);
-return 0;
-}
-
-int yywrap() {
-return 1;
-}
+int yywrap() { return 1; }
